@@ -1,0 +1,29 @@
+name: Sync with the latest StatsPAI release
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the skill and pin the version of the latest PyPI release
+        run: python3 scripts/sync.py
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add plugins
+          if git diff --cached --quiet; then
+            echo "Already current."
+          else
+            v=$(python3 -c "import json;print(json.load(open('plugins/statspai/.claude-plugin/plugin.json'))['version'])")
+            git commit -m "chore: sync with StatsPAI $v"
+            git push
+          fi

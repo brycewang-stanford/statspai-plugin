@@ -1,0 +1,17 @@
+{
+  "name": "statspai",
+  "description": "StatsPAI for Claude Code: the statspai-analysis skill and the StatsPAI MCP server for econometrics and causal inference.",
+  "owner": {
+    "name": "Biaoyue (Bryce) Wang",
+    "url": "https://github.com/brycewang-stanford"
+  },
+  "plugins": [
+    {
+      "name": "statspai",
+      "source": "./plugins/statspai",
+      "description": "Econometrics and causal inference in Python (DiD, IV, RD, synthetic control, DML) through the statspai-analysis skill and the StatsPAI MCP server.",
+      "category": "data-science",
+      "tags": ["econometrics", "causal-inference", "statistics", "stata", "mcp"]
+    }
+  ]
+}
