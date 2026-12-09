@@ -1,7 +1,7 @@
 {
   "name": "statspai",
   "displayName": "StatsPAI",
-  "version": "1.49.0",
+  "version": "1.50.0",
   "description": "Econometrics and causal inference in Python (DiD, IV, RD, synthetic control, DML) through the statspai-analysis skill and the StatsPAI MCP server.",
   "author": {
     "name": "Biaoyue (Bryce) Wang",
