@@ -24,7 +24,7 @@ The MCP server starts through [uv](https://docs.astral.sh/uv/), which downloads
 the pinned `statspai` release from PyPI on first use:
 
 ```bash
-uvx statspai==1.50.1 mcp
+uvx statspai==1.51.0 mcp
 ```
 
 Install `uv` first if `uvx` is not on your `PATH`. The skill writes Python that

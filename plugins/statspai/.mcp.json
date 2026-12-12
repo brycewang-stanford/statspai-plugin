@@ -3,7 +3,7 @@
     "statspai": {
       "command": "uvx",
       "args": [
-        "statspai==1.50.1",
+        "statspai==1.51.0",
         "mcp"
       ]
     }
