@@ -52,6 +52,16 @@ def copy_plugin(src, version):
     manifest = json.loads((src / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     if manifest.get("version") != version:
         sys.exit(f"plugins/statspai at v{version} pins {manifest.get('version')!r}")
+    # After 1.57.0 the MCP server runs from the plugin's uv.lock. A tag whose
+    # lock pins another release was cut before the lock step: keep the
+    # previous plugin rather than ship a server that runs the old release.
+    pyproject = src / "pyproject.toml"
+    if pyproject.is_file():
+        pin = re.search(r'"statspai==([^"]+)"', pyproject.read_text(encoding="utf-8"))
+        lock = (src / "uv.lock").read_text(encoding="utf-8") if (src / "uv.lock").is_file() else ""
+        locked = re.search(r'^\[\[package\]\]\nname = "statspai"\nversion = "([^"]+)"', lock, re.M)
+        if not (pin and locked and pin.group(1) == locked.group(1) == version):
+            sys.exit(f"plugins/statspai at v{version}: the MCP lock does not pin statspai=={version}")
     shutil.rmtree(PLUGIN, ignore_errors=True)
     shutil.copytree(src, PLUGIN, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
