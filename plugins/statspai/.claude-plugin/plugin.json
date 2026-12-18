@@ -1,7 +1,7 @@
 {
   "name": "statspai",
   "displayName": "StatsPAI",
-  "version": "1.57.0",
+  "version": "1.58.0",
   "description": "Econometrics and causal inference with StatsPAI: runs sp.preflight on the data before each estimator call and sp.audit on the result, in every Python command the agent runs, plus the statspai-analysis skill and the StatsPAI MCP server.",
   "author": {
     "name": "Biaoyue (Bryce) Wang",
@@ -20,12 +20,19 @@
     "stata",
     "mcp"
   ],
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://brycewang-stanford.github.io/StatsPAI/guides/claude_code_plugin/",
   "supportUrl": "https://github.com/brycewang-stanford/StatsPAI/issues",
+  "privacyPolicyUrl": "https://brycewang-stanford.github.io/StatsPAI/privacy/",
   "network": {
     "hosts": [
       "pypi.org",
-      "files.pythonhosted.org"
+      "files.pythonhosted.org",
+      "zenodo.org",
+      "raw.githubusercontent.com",
+      "vincentarelbundock.github.io",
+      "friosavila.github.io",
+      "pped.org"
     ]
   }
 }
