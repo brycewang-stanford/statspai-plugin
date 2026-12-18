@@ -2,13 +2,17 @@
 """Sync this plugin with a StatsPAI release.
 
     python3 scripts/sync.py            # latest version on PyPI
-    python3 scripts/sync.py 1.47.0     # a specific version
+    python3 scripts/sync.py 1.57.0     # a specific version
 
-Copies the skill that ships inside the StatsPAI package
-(src/statspai/agent/_skill at tag v<version>) into
-plugins/statspai/skills/statspai-analysis, and pins that version in
-plugin.json, .mcp.json and the plugin README. The skill here is a copy,
-never edited by hand: change it in the StatsPAI repository.
+From StatsPAI 1.57.0 the plugin's source lives in the StatsPAI repository
+(plugins/statspai, with its version pins already set), and this script
+replaces plugins/statspai here with that directory at tag v<version>.
+
+For older tags, which have no plugins/statspai, it copies only the skill
+that ships inside the package (src/statspai/agent/_skill) and pins the
+version in plugin.json, .mcp.json and the plugin README.
+
+Nothing under plugins/ is edited by hand: change it in StatsPAI.
 """
 import json
 import re
@@ -30,27 +34,34 @@ def latest_version():
         return json.load(r)["info"]["version"]
 
 
-def main():
-    version = sys.argv[1] if len(sys.argv) > 1 else latest_version()
-    if not SEMVER.match(version):
-        sys.exit(f"not a release version: {version!r}")
+def checkout(version, tmp):
+    subprocess.run(
+        ["git", "clone", "--quiet", "--depth", "1", "--branch", f"v{version}",
+         "--filter=blob:none", "--sparse", REPO, tmp],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", tmp, "sparse-checkout", "set",
+         "plugins/statspai", "src/statspai/agent/_skill"],
+        check=True,
+    )
+    return Path(tmp)
 
-    with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(
-            ["git", "clone", "--quiet", "--depth", "1", "--branch", f"v{version}",
-             "--filter=blob:none", "--sparse", REPO, tmp],
-            check=True,
-        )
-        subprocess.run(
-            ["git", "-C", tmp, "sparse-checkout", "set", "src/statspai/agent/_skill"],
-            check=True,
-        )
-        src = Path(tmp) / "src" / "statspai" / "agent" / "_skill"
-        if not (src / "SKILL.md").is_file():
-            sys.exit(f"no SKILL.md under {src}")
-        dst = PLUGIN / "skills" / "statspai-analysis"
-        shutil.rmtree(dst, ignore_errors=True)
-        shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
+def copy_plugin(src, version):
+    manifest = json.loads((src / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    if manifest.get("version") != version:
+        sys.exit(f"plugins/statspai at v{version} pins {manifest.get('version')!r}")
+    shutil.rmtree(PLUGIN, ignore_errors=True)
+    shutil.copytree(src, PLUGIN, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
+
+def copy_skill(src, version):
+    if not (src / "SKILL.md").is_file():
+        sys.exit(f"no SKILL.md under {src}")
+    dst = PLUGIN / "skills" / "statspai-analysis"
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
     manifest = PLUGIN / ".claude-plugin" / "plugin.json"
     data = json.loads(manifest.read_text(encoding="utf-8"))
@@ -66,7 +77,23 @@ def main():
     text = readme.read_text(encoding="utf-8")
     text = re.sub(r"statspai==\d+\.\d+\.\d+", f"statspai=={version}", text)
     readme.write_text(text, encoding="utf-8")
-    print(f"synced to StatsPAI {version}")
+
+
+def main():
+    version = sys.argv[1] if len(sys.argv) > 1 else latest_version()
+    if not SEMVER.match(version):
+        sys.exit(f"not a release version: {version!r}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = checkout(version, tmp)
+        plugin = root / "plugins" / "statspai"
+        if (plugin / ".claude-plugin" / "plugin.json").is_file():
+            copy_plugin(plugin, version)
+            how = "plugin directory"
+        else:
+            copy_skill(root / "src" / "statspai" / "agent" / "_skill", version)
+            how = "skill only"
+    print(f"synced to StatsPAI {version} ({how})")
 
 
 if __name__ == "__main__":
